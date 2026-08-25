@@ -1,4 +1,5 @@
 import subprocess
+import time
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
@@ -109,7 +110,7 @@ def test_force_push_requires_an_explicit_warning_confirmation(qtbot, tmp_path, m
     assert "如果远端在 Fetch 后被其他人修改" in captured["message"]
 
 
-def test_cloned_project_status_and_refs_finish_loading(qtbot, tmp_path) -> None:
+def test_cloned_project_status_and_refs_finish_loading(qtbot, tmp_path, monkeypatch) -> None:
     workspace = tmp_path / "workspace"
     repository = workspace / "controller"
     repository.mkdir(parents=True)
@@ -144,6 +145,14 @@ def test_cloned_project_status_and_refs_finish_loading(qtbot, tmp_path) -> None:
     )
     window = MainWindow(settings, ConfigStore(tmp_path / "settings.json"))
     qtbot.addWidget(window)
+    list_branches = window._git.list_branches
+
+    def slow_list_branches(*args, **kwargs):
+        # Reproduce Windows scheduling: the startup refresh fires while refs are loading.
+        time.sleep(0.25)
+        return list_branches(*args, **kwargs)
+
+    monkeypatch.setattr(window._git, "list_branches", slow_list_branches)
     window.show()
     window.project_tree.setCurrentItem(window.project_tree.topLevelItem(0))
 

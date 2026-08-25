@@ -902,10 +902,13 @@ class MainWindow(QMainWindow):
         if self._active_jobs:
             return
 
+        needs_status_refresh = False
+
         def work() -> Tuple[Sequence[object], Sequence[object]]:
             return self._git.list_branches(path, include_remote=True), self._git.list_tags(path)
 
         def done(raw: object) -> None:
+            nonlocal needs_status_refresh
             if self._selected_project() != project:
                 return
             branches, tags = raw  # type: ignore[misc]
@@ -923,16 +926,23 @@ class MainWindow(QMainWindow):
                 self.ref_combo.addItem(tr("Tag · {name}（只读）", name=name), ("tag", name, False))
             self.ref_combo.blockSignals(False)
             self._refs_loaded_for = project.project_id
-            if project.project_id not in self._status_cache:
-                QTimer.singleShot(0, self.refresh_statuses)
+            needs_status_refresh = project.project_id not in self._status_cache
 
         def failed(error: object) -> None:
             self._refs_loaded_for = project.project_id
             self.ref_combo.clear()
             self._worker_failed(error)
 
+        def after_finished() -> None:
+            if needs_status_refresh and project.project_id not in self._status_cache:
+                self.refresh_statuses()
+
         self._run_worker(
-            tr("正在读取 {project} 的版本…", project=project.name), work, done, failure=failed
+            tr("正在读取 {project} 的版本…", project=project.name),
+            work,
+            done,
+            failure=failed,
+            after_finished=after_finished,
         )
 
     def refresh_selected_history(self) -> None:
