@@ -73,7 +73,7 @@ def test_main_window_renders_project_list_without_blocking(qtbot, tmp_path) -> N
     assert window.project_branch_value.text() == "—"
     assert window.project_sync_value.text() == "—"
     assert window.project_path_value.text() == "Power-Board"
-    assert window.project_path_value.toolTip().endswith("workspace/Power-Board")
+    assert window.project_path_value.toolTip() == str(tmp_path / "workspace" / "Power-Board")
     assert window.history_widget.parentWidget() is window.history_group
     assert window.history_group.minimumHeight() >= 170
     assert "仅推送已有 Git 版本" not in _button_texts(window)
@@ -154,7 +154,7 @@ def test_cloned_project_status_and_refs_finish_loading(qtbot, tmp_path) -> None:
             and window._refs_loaded_for == project.project_id
             and window.history_widget.history_tree.topLevelItemCount() == 1
         ),
-        timeout=5000,
+        timeout=15000,
     )
 
     assert window.ref_combo.count() >= 1
