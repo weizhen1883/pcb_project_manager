@@ -328,6 +328,16 @@ _ENGLISH: Dict[str, str] = {
     "GitHub SSH 连接失败，请确认公钥已添加到 GitHub": (
         "GitHub SSH connection failed. Confirm that the public key was added to GitHub"
     ),
+    "GitHub SSH 身份验证失败。请在“工作区与 SSH 设置”重新测试连接，并确认所选公钥已添加到有权访问此仓库的 GitHub 账号。": (
+        "GitHub SSH authentication failed. Test the connection again in Workspace and SSH "
+        "Settings, and confirm that the selected public key belongs to a GitHub account "
+        "with access to this repository."
+    ),
+    "GitHub 找不到该仓库，或当前账号没有访问权限。请检查项目 GitHub 地址、测试连接显示的账号，以及组织仓库的 SSO 授权。": (
+        "GitHub could not find this repository, or the current account does not have access. "
+        "Check the project's GitHub URL, the account shown by the connection test, and SSO "
+        "authorization for organization repositories."
+    ),
     "Commit": "Commit",
     "Commit & Push": "Commit & Push",
     "Commit && Push": "Commit && Push",

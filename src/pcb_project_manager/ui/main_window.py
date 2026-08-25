@@ -806,6 +806,22 @@ class MainWindow(QMainWindow):
         if isinstance(error, DirtyWorkingTreeError):
             return tr("项目有尚未提交的磁盘改动。请先使用 Commit & Push，或请同事协助处理。")
         if isinstance(error, GitServiceError):
+            command_output = ""
+            if error.result is not None:
+                command_output = "\n".join(
+                    (error.result.stderr, error.result.stdout)
+                ).casefold()
+            if "permission denied (publickey)" in command_output:
+                return tr(
+                    "GitHub SSH 身份验证失败。请在“工作区与 SSH 设置”重新测试连接，"
+                    "并确认所选公钥已添加到有权访问此仓库的 GitHub 账号。"
+                )
+            if "repository not found" in command_output:
+                return tr(
+                    "GitHub 找不到该仓库，或当前账号没有访问权限。"
+                    "请检查项目 GitHub 地址、测试连接显示的账号，"
+                    "以及组织仓库的 SSO 授权。"
+                )
             messages = {
                 "git_executable_not_found": tr(
                     "电脑上没有找到 Git。请安装 Git 后完全退出并重新打开应用。"

@@ -59,12 +59,17 @@ class SshService:
             "-o",
             "BatchMode=yes",
         ]
+        # Git interprets GIT_SSH_COMMAND through a POSIX-style shell, including
+        # in Git for Windows.  Native Windows quoting leaves unquoted
+        # backslashes in paths such as C:\Users\..., which that shell treats as
+        # escape characters.  Forward slashes and shell quoting preserve both
+        # the selected executable and private-key path.
         if os.name == "nt":
-            command = subprocess.list2cmdline(arguments)
-        else:
-            command = " ".join(shlex.quote(item) for item in arguments)
+            arguments = [item.replace("\\", "/") for item in arguments]
+        command = " ".join(shlex.quote(item) for item in arguments)
         return {
             "GIT_SSH_COMMAND": command,
+            "GIT_SSH_VARIANT": "ssh",
             "GIT_TERMINAL_PROMPT": "0",
         }
 

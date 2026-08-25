@@ -7,7 +7,11 @@ from PySide6.QtWidgets import QPushButton, QTabWidget
 
 from pcb_project_manager.config_store import ConfigStore
 from pcb_project_manager.models import AppSettings, ProjectConfig
-from pcb_project_manager.services.git_service import ForcePushRequiredError
+from pcb_project_manager.services.git_service import (
+    ForcePushRequiredError,
+    GitCommandError,
+    GitCommandResult,
+)
 from pcb_project_manager.ui import main_window as main_window_module
 from pcb_project_manager.ui.main_window import MainWindow
 
@@ -108,6 +112,36 @@ def test_force_push_requires_an_explicit_warning_confirmation(qtbot, tmp_path, m
     assert captured["title"] == "需要 Force Push 确认"
     assert "feature/power-board" in captured["message"]
     assert "如果远端在 Fetch 后被其他人修改" in captured["message"]
+
+
+def test_git_authentication_error_explains_the_selected_ssh_key() -> None:
+    result = GitCommandResult(
+        argv=("git", "clone"),
+        cwd=None,
+        returncode=128,
+        stdout="",
+        stderr="git@github.com: Permission denied (publickey).",
+    )
+
+    message = MainWindow._friendly_error(GitCommandError("clone failed", result=result))
+
+    assert message.startswith("GitHub SSH 身份验证失败")
+    assert "有权访问此仓库的 GitHub 账号" in message
+
+
+def test_missing_or_inaccessible_github_repository_has_a_specific_error() -> None:
+    result = GitCommandResult(
+        argv=("git", "clone"),
+        cwd=None,
+        returncode=128,
+        stdout="",
+        stderr="ERROR: Repository not found.",
+    )
+
+    message = MainWindow._friendly_error(GitCommandError("clone failed", result=result))
+
+    assert message.startswith("GitHub 找不到该仓库")
+    assert "SSO 授权" in message
 
 
 def test_cloned_project_status_and_refs_finish_loading(qtbot, tmp_path, monkeypatch) -> None:
