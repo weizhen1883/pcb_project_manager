@@ -1,0 +1,78 @@
+name: Test and build desktop apps
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            artifact: PCBProjectManager-windows
+          - name: macOS
+            os: macos-latest
+            artifact: PCBProjectManager-macos
+          - name: Ubuntu
+            os: ubuntu-latest
+            artifact: PCBProjectManager-ubuntu
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install application and build dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Build native application
+        run: python scripts/build.py --clean
+
+      - name: Package Windows bundle
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: >-
+          Compress-Archive
+          -Path "dist/PCBProjectManager"
+          -DestinationPath "dist/${{ matrix.artifact }}.zip"
+
+      - name: Package macOS application
+        if: runner.os == 'macOS'
+        run: >-
+          ditto -c -k --sequesterRsrc --keepParent
+          "dist/PCBProjectManager.app"
+          "dist/${{ matrix.artifact }}.zip"
+
+      - name: Package Ubuntu bundle
+        if: runner.os == 'Linux'
+        run: >-
+          tar -C dist -czf "dist/${{ matrix.artifact }}.tar.gz"
+          PCBProjectManager
+
+      - name: Upload native artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/${{ matrix.artifact }}.zip
+            dist/${{ matrix.artifact }}.tar.gz
+          if-no-files-found: error
+          retention-days: 14
