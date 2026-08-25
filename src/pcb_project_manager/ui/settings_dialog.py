@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import getpass
-import shutil
-import subprocess
 from pathlib import Path
 
 from PySide6.QtCore import QThreadPool, QUrl
@@ -54,14 +51,10 @@ class SettingsDialog(QDialog):
         key_row.addWidget(key_button)
         key_row.addWidget(generate_button)
 
-        self.git_name_edit = QLineEdit(
-            settings.git_user_name or self._read_global_git_value("user.name")
-        )
-        self.git_name_edit.setPlaceholderText(tr("例如：Zhen Wang"))
-        self.git_email_edit = QLineEdit(
-            settings.git_user_email or self._read_global_git_value("user.email")
-        )
-        self.git_email_edit.setPlaceholderText(tr("例如：name@company.com"))
+        self.git_name_edit = QLineEdit(settings.git_user_name)
+        self.git_name_edit.setPlaceholderText(tr("请输入用于 Commit 的作者姓名"))
+        self.git_email_edit = QLineEdit(settings.git_user_email)
+        self.git_email_edit.setPlaceholderText(tr("请输入用于 Commit 的作者邮箱"))
 
         self.language_combo = QComboBox()
         for code, label in language_options():
@@ -132,19 +125,6 @@ class SettingsDialog(QDialog):
         layout.addWidget(note)
         layout.addWidget(buttons)
 
-    @staticmethod
-    def _read_global_git_value(key: str) -> str:
-        executable = shutil.which("git")
-        if not executable:
-            return ""
-        completed = subprocess.run(
-            [executable, "config", "--global", "--get", key],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        return completed.stdout.strip() if completed.returncode == 0 else ""
-
     def _choose_workspace(self) -> None:
         directory = QFileDialog.getExistingDirectory(
             self, tr("选择 PCB 项目工作区"), self.workspace_edit.text() or str(Path.home())
@@ -167,7 +147,7 @@ class SettingsDialog(QDialog):
         filename, _ = QFileDialog.getSaveFileName(self, tr("保存新的 SSH 私钥"), suggested)
         if not filename:
             return
-        result = SshService.generate_key(Path(filename), f"pcb-project-manager@{getpass.getuser()}")
+        result = SshService.generate_key(Path(filename), "pcb-project-manager-generated-key")
         self._show_ssh_result(result)
         if result.ok:
             self.key_edit.setText(filename)

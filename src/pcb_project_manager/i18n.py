@@ -48,8 +48,8 @@ _ENGLISH: Dict[str, str] = {
     "工作区与 SSH 设置": "Workspace and SSH Settings",
     "选择…": "Browse…",
     "生成新密钥": "Generate New Key",
-    "例如：Zhen Wang": "Example: Alex Chen",
-    "例如：name@company.com": "Example: name@company.com",
+    "请输入用于 Commit 的作者姓名": "Enter the author name to use for commits",
+    "请输入用于 Commit 的作者邮箱": "Enter the author email to use for commits",
     "应用运行时自动更新已启用项目": "Automatically update enabled projects while the app is running",
     " 分钟": " minutes",
     "选择或生成密钥后，请把公钥添加到 GitHub。": (
